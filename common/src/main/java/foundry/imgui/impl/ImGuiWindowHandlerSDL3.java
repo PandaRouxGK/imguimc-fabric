@@ -425,7 +425,7 @@ public final class ImGuiWindowHandlerSDL3 implements ImGuiWindowHandler {
         if (window == 0) throw new IllegalStateException("SDL viewport creation: " + SDL_GetError());
         ViewportData vd = register(vp, window, true);
         try {
-            vd.surface = RenderSystem.getDevice().createSurface(window, () -> (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0);
+            vd.surface = RenderSystem.getDevice().createSurface(window, () -> (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0, false);
             SDL_SetWindowPosition(window, (int) vp.getPosX(), (int) vp.getPosY());
         } catch (Throwable failure) { destroyWindow(vp); throw failure; }
     }

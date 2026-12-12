@@ -32,7 +32,6 @@ public abstract class ImGuiMCMixinPlugin implements IMixinConfigPlugin {
     public List<String> getMixins() {
         
         return List.of(
-                "renderer.v2.AbstractTextureMixin",
                 "renderer.v2.GpuSamplerMixin",
                 "renderer.v2.GpuTextureViewMixin");
         

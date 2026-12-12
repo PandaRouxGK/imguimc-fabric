@@ -8,7 +8,7 @@ import foundry.imgui.impl.ImGuiMCImpl;
 import foundry.imgui.impl.font.ImGuiFontManager;
 import imgui.*;
 import net.minecraft.client.StringSplitter;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -103,8 +103,8 @@ public interface ImGuiMC {
      * @since 1.1.0
      */
     @Contract(value = "null->null", pure = true)
-    static ImGuiTextureProvider getTexture(final AbstractTexture texture) {
-        return (ImGuiTextureProvider) texture;
+    static ImGuiTextureProvider getTexture(final TextureHandle texture) {
+        return getTexture(texture.textureView());
     }
 
     /**

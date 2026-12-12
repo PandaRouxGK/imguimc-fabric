@@ -5,7 +5,7 @@ package foundry.imgui.impl.renderer.v1;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
@@ -15,7 +15,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import foundry.imgui.api.ImGuiMC;
 import foundry.imgui.api.ImGuiSampler;
 import foundry.imgui.api.ImGuiTextureProvider;
@@ -28,7 +28,7 @@ import imgui.flag.ImGuiBackendFlags;
 import imgui.flag.ImGuiConfigFlags;
 import imgui.flag.ImGuiViewportFlags;
 import imgui.type.ImInt;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -106,39 +106,19 @@ public class ImGuiRenderImplRenderSystem implements ImGuiRenderer {
             Identifier.fromNamespaceAndPath(ImGuiMC.MOD_ID, "shader_fragment"), FRAGMENT_SHADER
     );
 
-    private static RenderPipeline createPipeline(com.mojang.renderpearl.api.GpuFormat format) { return RenderPipeline.builder()
+    private static RenderPipeline createPipeline() { return RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(ImGuiMC.MOD_ID, "pipeline/imgui"))
             .withVertexShader(Identifier.fromNamespaceAndPath(ImGuiMC.MOD_ID, "shader_vertex"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(ImGuiMC.MOD_ID, "shader_fragment"))
-            
             .withBindGroupLayout(com.mojang.renderpearl.api.pipeline.BindGroupLayout.builder()
                     .withUniform("Texture",UniformType.COMBINED_IMAGE_SAMPLER)
                     .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                     .build())
-            
-            
-
-
-            
-            .withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT),format,com.mojang.renderpearl.api.pipeline.ColorTargetState.WRITE_ALL))
-             
-            
-
-            
-
+            .withColorTargetState(new com.mojang.renderpearl.api.pipeline.ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT),com.mojang.renderpearl.api.pipeline.ColorTargetState.WRITE_ALL))
             .withCull(false)
-            
             .withVertexBinding(0, VERTEX_FORMAT)
             .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES)
-            
-            
-
-            
             .withDepthStencilState(Optional.empty())
-            
-            
-
-
             .build(); }
 
     private static String getShaderSource(final Identifier name, final ShaderType shaderType) {
@@ -254,14 +234,21 @@ public class ImGuiRenderImplRenderSystem implements ImGuiRenderer {
     private final List<Runnable> retiredResources=new ArrayList<>();
     @Override public void afterDraw(Runnable action){retiredResources.add(Objects.requireNonNull(action));}
     private void releaseRetired(){final var pending=List.copyOf(retiredResources);retiredResources.clear();RuntimeException failure=null;for(var action:pending){try{action.run();}catch(RuntimeException error){if(failure==null)failure=error;else failure.addSuppressed(error);}}if(failure!=null)throw failure;}
-    private final Map<com.mojang.renderpearl.api.GpuFormat,com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline> pipelines=new HashMap<>();
-    private com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline pipeline(com.mojang.renderpearl.api.GpuFormat format) {
+    private record CompiledPipeline(com.mojang.renderpearl.api.pipeline.RenderPassLayout layout,com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline pipeline) {}
+    private final Map<com.mojang.renderpearl.api.GpuFormat,CompiledPipeline> pipelines=new HashMap<>();
+    private com.mojang.blaze3d.pipeline.PipelineBuilder pipelineBuilder;
+    private CompiledPipeline pipeline(com.mojang.renderpearl.api.GpuFormat format) {
         return pipelines.computeIfAbsent(format,key->{
-            try(var source=new com.mojang.renderpearl.api.pipeline.ShaderSource(){
+            final var layoutBuilder=com.mojang.renderpearl.api.pipeline.RenderPassLayout.builder("ImGui");
+            final var attachment=layoutBuilder.withAttachment(key);
+            layoutBuilder.withSubpass("imgui").withColorAttachment(attachment,0);
+            final var layout=layoutBuilder.build();
+            if(this.pipelineBuilder==null)this.pipelineBuilder=new com.mojang.blaze3d.pipeline.PipelineBuilder(RenderSystem.getDevice());
+            try(var source=new com.mojang.blaze3d.pipeline.ShaderSource(){
                 public String getShader(Identifier id,ShaderType type){String text=SOURCES_MAP.get(id);if(text==null)throw new IllegalArgumentException("Unknown ImGui shader: "+id);return text;}
-                public CachedIncludeSource getInclude(Identifier id){throw new IllegalArgumentException("ImGui inline shader has no include: "+id);}
+                public com.mojang.blaze3d.pipeline.ShaderSource.CachedIncludeSource getInclude(Identifier id){throw new IllegalArgumentException("ImGui inline shader has no include: "+id);}
                 public void close(){}
-            }) { final var compiled=RenderSystem.getDevice().compilePipeline(createPipeline(key),source,Runnable::run).join().finishCompile();if(compiled==null)throw new IllegalStateException("Failed native ImGui pipeline");return compiled;}
+            }) { final var compiled=this.pipelineBuilder.compilePipeline(createPipeline(),layout.subpass(0),source).finishCompile();if(compiled==null)throw new IllegalStateException("Failed native ImGui pipeline");return new CompiledPipeline(layout,compiled);}
         });
     }
 
@@ -419,9 +406,10 @@ public class ImGuiRenderImplRenderSystem implements ImGuiRenderer {
         final int height = colorTexture.getHeight(0);
         try (final RenderPass renderPass = commandEncoder.createRenderPass(
                 () -> "ImGui",
+                compiled.layout(),
                 colorTexture,
                 clearColor)) {
-            renderPass.setPipeline(compiled);
+            renderPass.setPipeline(compiled.pipeline());
             renderPass.setUniform("Projection", projectionMatrixBuffer);
 
             // Render command lists
@@ -555,7 +543,7 @@ public class ImGuiRenderImplRenderSystem implements ImGuiRenderer {
 
         if (id == 0 || sampler != null) {
             final GpuTextureView view = switch (texture) {
-                case final AbstractTexture abstractTexture -> abstractTexture.getTextureView();
+                case final TextureHandle textureHandle -> textureHandle.textureView();
                 case final GpuTextureView gpuTextureView -> gpuTextureView;
                 default -> throw new IllegalArgumentException("Unexpected value: " + texture);
             };
@@ -649,7 +637,7 @@ public class ImGuiRenderImplRenderSystem implements ImGuiRenderer {
             this.data.mainViewportData = null;
         }
         this.destroyFontsTexture();
-        pipelines.values().forEach(com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline::close);pipelines.clear();
+        pipelines.values().forEach(compiled->compiled.pipeline().close());pipelines.clear();if(this.pipelineBuilder!=null){this.pipelineBuilder.close();this.pipelineBuilder=null;}
     }
 
     //--------------------------------------------------------------------------------------------------------
