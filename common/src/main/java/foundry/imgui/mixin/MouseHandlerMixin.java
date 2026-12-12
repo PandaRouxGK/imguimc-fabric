@@ -3,6 +3,7 @@ package foundry.imgui.mixin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import foundry.imgui.api.ImGuiMC;
 import imgui.ImGui;
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,8 +44,8 @@ public class MouseHandlerMixin {
 
     // REI calls these on another thread for some reason, so it's possible other mods may do the same thing
 
-    @Inject(method = {"xpos", "ypos"}, at = @At("HEAD"), cancellable = true)
-    public void cancelMouse(final CallbackInfoReturnable<Double> cir) {
+    @Inject(method = {"getScaledXPos(Lcom/mojang/blaze3d/platform/Window;)D", "getScaledYPos(Lcom/mojang/blaze3d/platform/Window;)D"}, at = @At("HEAD"), cancellable = true)
+    public void cancelMouse(final Window window, final CallbackInfoReturnable<Double> cir) {
         if (!RenderSystem.isOnRenderThread()) {
             return;
         }

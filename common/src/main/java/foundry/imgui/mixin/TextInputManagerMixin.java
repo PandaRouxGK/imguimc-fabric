@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class TextInputManagerMixin {
     @Shadow @Final private Window window;
 
-    @Inject(method = "stopTextInput()V", at = @At("RETURN"))
+    @Inject(method = "stopTextInput(Ljava/lang/Object;)V", at = @At("RETURN"))
     private void imguimc$preserveImGuiTextInput(CallbackInfo ci) {
         try (ImGuiMC.ActiveContext context = ImGuiMC.withImGui()) {
             if (context != null && context.io().getWantTextInput()) SDLKeyboard.SDL_StartTextInput(window.handle());
