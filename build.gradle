@@ -19,8 +19,17 @@ java { toolchain.languageVersion=JavaLanguageVersion.of(25); withSourcesJar() }
 tasks.withType(JavaCompile).configureEach { options.release=25; options.encoding='UTF-8' }
 processResources {
     inputs.property 'version',project.version
-    filesMatching('fabric.mod.json') { expand id:'imguimc',version:project.version,name:'ImGuiMC',description:'Native ImGui Minecraft bindings for Fabric 26.3 and RenderPearl/SDL3',author:'Ocelot; Fabric 26.3 port contributors',license:'LGPL-3.0-only',minecraft:'26.3',java:'25' }
+    filesMatching('fabric.mod.json') { expand id:'imguimc',version:project.version,name:'ImGuiMC',description:'Native ImGui Minecraft bindings for Fabric 26.4 and RenderPearl/SDL3',author:'Ocelot; Fabric 26.3 port contributors',license:'LGPL-3.0-only',minecraft:'26.4',java:'25' }
     filesMatching('*.mixins.json') { expand id:'imguimc' }
 }
 jar { from('LICENSE') { into 'META-INF' }; from('UPSTREAM.json') { into 'META-INF'; rename { 'imguimc-upstream.json' } } }
 sourcesJar { from('LICENSE') { into 'META-INF' } }
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+            artifactId = 'imguimc-fabric'
+        }
+    }
+}
