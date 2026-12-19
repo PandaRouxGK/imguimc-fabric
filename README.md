@@ -1,4 +1,4 @@
-# ImGuiMC — Fabric 26.4
+# ImGuiMC — Fabric 26.4.1
 
 ImGuiMC donne des bindings ImGui natifs à Minecraft sur Fabric, RenderPearl et SDL3 :
 fenêtres ImGui, polices, entrées et rendu dans le cadre du jeu.
@@ -6,7 +6,7 @@ fenêtres ImGui, polices, entrées et rendu dans le cadre du jeu.
 ## Le portage
 
 Ce dépôt est un fork de Killian (PandaRouxGK). La branche de travail est `port/26.4`.
-Elle porte ImGuiMC de Minecraft 26.3 vers Minecraft 26.4 sur Fabric. Rien n'est fusionné
+Elle porte ImGuiMC de Minecraft 26.3 vers Minecraft 26.4.1 sur Fabric. Rien n'est fusionné
 dans la branche par défaut (`26.3`).
 
 ## L'amont
@@ -20,8 +20,8 @@ dans la branche par défaut (`26.3`).
 
 ## Versions du parc
 
-Minecraft 26.4, Fabric Loader 0.20.1, Loom 1.19.7, Fabric API 0.169.3+26.4, Sodium
-mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750.
+Minecraft 26.4.1, Fabric Loader 0.20.1, Loom 1.19.7, Fabric API 0.170.0+26.4.1, Java 25,
+backend Vulkan, GPU Intel Arc A750.
 
 ## Build
 
@@ -29,18 +29,19 @@ mc26.4-0.9.4-fabric, Java 25, backend Vulkan, GPU Intel Arc A750.
 ./gradlew assemble --no-configuration-cache
 ```
 
-Sortie : `build/libs/imguimc-fabric-2.0.5-port.1+mc26.4.jar`. Veil inclut ce projet par un
-build composite Gradle et embarque son runtime.
+Sortie : `build/libs/imguimc-fabric-2.0.5-port.1+mc26.4.1.jar`.
 
 ## Le jar
 
-- Fichier : `build/libs/imguimc-fabric-2.0.5-port.1+mc26.4.jar`
-- Taille : 10 686 435 octets
-- SHA-256 : `bb05cab0747ea0c1b3a8df2460f5fbb86a5f17095afa8df88cabd94df3289836`
+- Fichier : `build/libs/imguimc-fabric-2.0.5-port.1+mc26.4.1.jar`
+- Taille : 10 686 441 octets
+- SHA-256 : `047470ea1dc6bfa8ddaf13adbbb1f9e0459fe62d0699476b7f80c16566cb7acf`
 
 Le jar est déjà construit. Il n'a pas été reconstruit pour ce README.
 
 ## Changements du port
+
+- Passage à Minecraft 26.4.1 : Fabric API 0.170.0+26.4.1, version `2.0.5-port.1+mc26.4.1`.
 
 - `4e0de8f` — déplace le build sur Minecraft 26.4, loader 0.20.1 et Loom 1.19.7.
 - `503d6eb` — porte le renderer sur l'API de pipeline RenderPearl 26.4.
